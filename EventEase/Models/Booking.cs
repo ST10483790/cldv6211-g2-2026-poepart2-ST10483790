@@ -19,6 +19,7 @@ namespace EventEase.Models
         public EventItem? EventItem { get; set; }
 
         [Required]
-        public DateTime BookingDate { get; set; }
+        public DateTime StartDateTime { get; set; }
+        public DateTime EndDateTime { get; set; }
     }
 }

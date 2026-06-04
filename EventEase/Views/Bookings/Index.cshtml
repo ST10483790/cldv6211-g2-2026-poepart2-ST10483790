@@ -21,7 +21,8 @@
             <th>Booking ID</th>
             <th>Venue</th>
             <th>Event</th>
-            <th>Booking Date</th>
+            <th>StartTimeDate</th>
+            <th>EndTimeDate</th>
             <th></th>
         </tr>
     </thead>
@@ -32,7 +33,8 @@
                 <td>@item.BookingID</td>
                 <td>@item.VenueName</td>
                 <td>@item.EventName</td>
-                <td>@item.BookingDate</td>
+                <td>@item.StartDateTime</td>
+                <td>@item.EndDateTime</td>
                 <td>
                     <a asp-action="Edit" asp-route-id="@item.BookingID">Edit</a> |
                     <a asp-action="Details" asp-route-id="@item.BookingID">Details</a> |

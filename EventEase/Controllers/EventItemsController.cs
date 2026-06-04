@@ -7,16 +7,20 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using EventEase.Data;
 using EventEase.Models;
+using EventEase.Services;
 
 namespace EventEase.Controllers
 {
     public class EventItemsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly BlobService _blobService;
 
-        public EventItemsController(ApplicationDbContext context)
+        public EventItemsController( ApplicationDbContext context,
+ BlobService blobService)
         {
             _context = context;
+            _blobService = blobService;
         }
 
         // GET: EventItems
@@ -54,14 +58,22 @@ namespace EventEase.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("EventID,EventName,Description,StartDate,EndDate,ImageUrl")] EventItem eventItem)
+        public async Task<IActionResult> Create(EventItem eventItem)
         {
+            if (eventItem.ImageFile != null)
+            {
+                eventItem.ImageUrl =
+                    await _blobService.UploadFileAsync(eventItem.ImageFile);
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Add(eventItem);
                 await _context.SaveChangesAsync();
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(eventItem);
         }
 
@@ -84,36 +96,38 @@ namespace EventEase.Controllers
         // POST: EventItems/Edit/5
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("EventID,EventName,Description,StartDate,EndDate,ImageUrl")] EventItem eventItem)
+        public async Task<IActionResult> Edit(int id, EventItem eventItem)
         {
             if (id != eventItem.EventID)
             {
                 return NotFound();
             }
 
-            if (ModelState.IsValid)
+            var existingEvent =
+                await _context.Events.FindAsync(id);
+
+            if (existingEvent == null)
             {
-                try
-                {
-                    _context.Update(eventItem);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!EventItemExists(eventItem.EventID))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
+                return NotFound();
             }
-            return View(eventItem);
+
+            existingEvent.EventName = eventItem.EventName;
+            existingEvent.Description = eventItem.Description;
+            existingEvent.StartDate = eventItem.StartDate;
+            existingEvent.EndDate = eventItem.EndDate;
+
+            if (eventItem.ImageFile != null)
+            {
+                existingEvent.ImageUrl =
+                    await _blobService.UploadFileAsync(eventItem.ImageFile);
+            }
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: EventItems/Delete/5
@@ -139,13 +153,27 @@ namespace EventEase.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var eventItem = await _context.Events.FindAsync(id);
+            bool hasBookings =
+                _context.Bookings.Any(
+                    b => b.EventID == id);
+
+            if (hasBookings)
+            {
+                TempData["Error"] =
+                    "Cannot delete event because bookings exist.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            var eventItem =
+                await _context.Events.FindAsync(id);
+
             if (eventItem != null)
             {
                 _context.Events.Remove(eventItem);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -153,5 +181,8 @@ namespace EventEase.Controllers
         {
             return _context.Events.Any(e => e.EventID == id);
         }
+
+     
+
     }
 }

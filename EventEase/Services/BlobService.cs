@@ -21,7 +21,14 @@ namespace EventEase.Services
             _containerClient =
                 blobServiceClient.GetBlobContainerClient("venue-images");
 
-            _containerClient.CreateIfNotExists();
+            //_containerClient.CreateIfNotExists();
+            try
+            {
+                _containerClient.CreateIfNotExists();
+            }
+            catch
+            {
+            }
         }
 
         public async Task<string> UploadFileAsync(IFormFile file)

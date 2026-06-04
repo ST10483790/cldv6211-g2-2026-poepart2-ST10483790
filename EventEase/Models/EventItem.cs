@@ -25,5 +25,7 @@ namespace EventEase.Models
 
         [NotMapped]
         public IFormFile? ImageFile { get; set; }
+
+
     }
 }

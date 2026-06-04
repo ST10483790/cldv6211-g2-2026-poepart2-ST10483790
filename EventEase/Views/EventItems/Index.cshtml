@@ -24,9 +24,9 @@
             <th>
                 @Html.DisplayNameFor(model => model.EndDate)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ImageUrl)
-            </th>
+            <td>
+               @Html.DisplayNameFor(model => model.ImageUrl)
+            </td>
             <th></th>
         </tr>
     </thead>
@@ -46,7 +46,9 @@
                 @Html.DisplayFor(modelItem => item.EndDate)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.ImageUrl)
+                    <td>
+                        <img src="@item.ImageUrl" width="120" />
+                    </td>
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.EventID">Edit</a> |

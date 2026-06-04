@@ -105,34 +105,34 @@ namespace EventEase.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("VenueID,VenueName,Location,Capacity,ImageUrl")] Venue venue)
+        public async Task<IActionResult> Edit(int id, Venue venue)
         {
             if (id != venue.VenueID)
             {
                 return NotFound();
             }
 
-            if (ModelState.IsValid)
+            var existingVenue =
+                await _context.Venues.FindAsync(id);
+
+            if (existingVenue == null)
             {
-                try
-                {
-                    _context.Update(venue);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!VenueExists(venue.VenueID))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
+                return NotFound();
             }
-            return View(venue);
+
+            existingVenue.VenueName = venue.VenueName;
+            existingVenue.Location = venue.Location;
+            existingVenue.Capacity = venue.Capacity;
+
+            if (venue.ImageFile != null)
+            {
+                existingVenue.ImageUrl =
+                    await _blobService.UploadFileAsync(venue.ImageFile);
+            }
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Venues/Delete/5

@@ -30,9 +30,13 @@ namespace EventEase.Controllers
                             BookingID = b.BookingID,
                             VenueName = v.VenueName,
                             EventName = e.EventName,
-                            BookingDate = b.BookingDate
+                            StartDateTime = b.StartDateTime,
+                            EndDateTime = b.EndDateTime
+                         
                         };
-
+            
+            
+            
             if (!string.IsNullOrEmpty(search))
             {
                 query = query.Where(x =>
@@ -40,7 +44,10 @@ namespace EventEase.Controllers
                     x.BookingID.ToString().Contains(search));
             }
 
-            return View(query.ToList());
+            //return View(query.ToList());
+            var result = query.ToList();
+
+            return View(result);
         }
         // GET: Bookings/Details/5
         public async Task<IActionResult> Details(int? id)
@@ -80,7 +87,26 @@ namespace EventEase.Controllers
         {
             var exists = _context.Bookings.Any(b =>
                 b.VenueID == booking.VenueID &&
-                b.BookingDate == booking.BookingDate);
+                b.StartDateTime == booking.StartDateTime&&
+                b.EndDateTime == booking.EndDateTime);
+
+            var overlap = _context.Bookings.Any(b =>
+             b.VenueID == booking.VenueID &&
+             booking.StartDateTime < b.EndDateTime &&
+             booking.EndDateTime > b.StartDateTime);
+           
+            
+            if (overlap)
+            {
+                ModelState.AddModelError("", "This Venue aldreay has a booking during the selected " +
+                    "time, please selct a different time");
+            }
+
+            if (booking.EndDateTime <= booking.StartDateTime)
+            {
+                ModelState.AddModelError("",
+                    "End time must be after start time.");
+            }
 
             if (exists)
             {
@@ -121,7 +147,45 @@ namespace EventEase.Controllers
 
             ViewData["EventID"] = new SelectList(_context.Events, "EventID", "EventName", booking.EventID);
 
-            return View(booking);
+            var exists =
+     _context.Bookings.Any(b =>
+         b.BookingID != booking.BookingID &&
+         b.VenueID == booking.VenueID &&
+         b.StartDateTime == booking.StartDateTime &&
+                b.EndDateTime == booking.EndDateTime);
+
+            var overlap = _context.Bookings.Any(b =>
+             b.VenueID == booking.VenueID &&
+             booking.StartDateTime < b.EndDateTime &&
+             booking.EndDateTime > b.StartDateTime);
+
+            if (booking.EndDateTime <= booking.StartDateTime)
+            {
+                ModelState.AddModelError("",
+                    "End time must be after start time.");
+            }
+
+            if (exists)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "This venue is already booked for this date.");
+
+                ViewData["VenueID"] =
+                    new SelectList(
+                        _context.Venues,
+                        "VenueID",
+                        "VenueName",
+                        booking.VenueID);
+
+                ViewData["EventID"] =
+                    new SelectList(
+                        _context.Events,
+                        "EventID",
+                        "EventName",
+                        booking.EventID);
+               
+            } return View(booking);
         }
 
         // POST: Bookings/Edit/5
@@ -129,7 +193,7 @@ namespace EventEase.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("BookingID,VenueID,EventID,BookingDate")] Booking booking)
+        public async Task<IActionResult> Edit(int id, [Bind("BookingID,VenueID,EventID,StartDateTime,EndDateTime")] Booking booking)
         {
             if (id != booking.BookingID)
             {
