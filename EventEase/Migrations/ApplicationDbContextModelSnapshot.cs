@@ -70,6 +70,9 @@ namespace EventEase.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("EventTypeID")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImageUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -79,7 +82,26 @@ namespace EventEase.Migrations
 
                     b.HasKey("EventID");
 
+                    b.HasIndex("EventTypeID");
+
                     b.ToTable("Events");
+                });
+
+            modelBuilder.Entity("EventEase.Models.EventType", b =>
+                {
+                    b.Property<int>("EventTypeID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EventTypeID"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("EventTypeID");
+
+                    b.ToTable("EventTypes");
                 });
 
             modelBuilder.Entity("EventEase.Models.Venue", b =>
@@ -126,6 +148,15 @@ namespace EventEase.Migrations
                     b.Navigation("EventItem");
 
                     b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("EventEase.Models.EventItem", b =>
+                {
+                    b.HasOne("EventEase.Models.EventType", "EventType")
+                        .WithMany()
+                        .HasForeignKey("EventTypeID");
+
+                    b.Navigation("EventType");
                 });
 
             modelBuilder.Entity("EventEase.Models.EventItem", b =>

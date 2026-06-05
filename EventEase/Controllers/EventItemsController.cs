@@ -50,6 +50,12 @@ namespace EventEase.Controllers
         // GET: EventItems/Create
         public IActionResult Create()
         {
+            ViewBag.EventTypeID =
+                new SelectList(
+                    _context.EventTypes,
+                    "EventTypeID",
+                    "Name");
+
             return View();
         }
 
@@ -74,6 +80,13 @@ namespace EventEase.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            ViewData["EventTypeID"] =
+    new SelectList(
+        _context.EventTypes,
+        "EventTypeID",
+        "Name",
+        eventItem.EventTypeID);
+
             return View(eventItem);
         }
 
@@ -90,6 +103,14 @@ namespace EventEase.Controllers
             {
                 return NotFound();
             }
+
+            ViewData["EventTypeID"] =
+    new SelectList(
+        _context.EventTypes,
+        "EventTypeID",
+        "Name",
+        eventItem.EventTypeID);
+
             return View(eventItem);
         }
 

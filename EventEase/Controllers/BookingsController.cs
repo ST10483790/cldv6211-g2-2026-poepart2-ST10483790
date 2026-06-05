@@ -1,12 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using EventEase.Data;
+using EventEase.Models;
+using EventEase.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using EventEase.Data;
-using EventEase.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace EventEase.Controllers
 {
@@ -20,29 +21,65 @@ namespace EventEase.Controllers
         }
 
         // GET: Bookings
-        public IActionResult Index(string search)
+        public IActionResult Index(string search,int?eventType,
+            DateTime?startDate,DateTime?endDate,bool?available)
         {
-            var query = from b in _context.Bookings
-                        join v in _context.Venues on b.VenueID equals v.VenueID
-                        join e in _context.Events on b.EventID equals e.EventID
-                        select new EventEase.ViewModels.BookingViewModel
-                        {
-                            BookingID = b.BookingID,
-                            VenueName = v.VenueName,
-                            EventName = e.EventName,
-                            StartDateTime = b.StartDateTime,
-                            EndDateTime = b.EndDateTime
-                         
-                        };
-            
-            
-            
+
+            ViewBag.EventTypes =
+    new SelectList(
+        _context.EventTypes,
+        "EventTypeID",
+        "Name");
+
+
+            var query =
+    from b in _context.Bookings
+    join v in _context.Venues
+        on b.VenueID equals v.VenueID
+    join e in _context.Events
+        on b.EventID equals e.EventID
+    join et in _context.EventTypes
+        on e.EventTypeID equals et.EventTypeID
+    select new BookingViewModel
+    {
+        BookingID = b.BookingID,
+        VenueName = v.VenueName,
+        EventName = e.EventName,
+        StartDateTime = b.StartDateTime,
+        EndDateTime = b.EndDateTime,
+        EventTypeID = et.EventTypeID,
+        EventType = et.Name
+    };
+
+
+
             if (!string.IsNullOrEmpty(search))
             {
                 query = query.Where(x =>
                     x.EventName.Contains(search) ||
                     x.BookingID.ToString().Contains(search));
             }
+
+            if (eventType.HasValue)
+            {
+                query = query.Where(x =>
+                    x.EventTypeID == eventType.Value);
+            }
+
+            if (available.HasValue)
+            {
+                if (available.Value)
+                {
+                    query = query.Where(x =>
+                        x.EndDateTime < DateTime.Now);
+                }
+                else
+                {
+                    query = query.Where(x =>
+                        x.EndDateTime >= DateTime.Now);
+                }
+            }
+
 
             //return View(query.ToList());
             var result = query.ToList();
@@ -125,7 +162,20 @@ namespace EventEase.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            ViewData["VenueID"] =
+                new SelectList(_context.Venues,
+                               "VenueID",
+                               "VenueName",
+                               booking.VenueID);
+
+            ViewData["EventID"] =
+                new SelectList(_context.Events,
+                               "EventID",
+                               "EventName",
+                               booking.EventID);
+
             return View(booking);
+            
         }
 
         // GET: Bookings/Edit/5
@@ -198,6 +248,18 @@ namespace EventEase.Controllers
             if (id != booking.BookingID)
             {
                 return NotFound();
+            }
+
+            var overlap = _context.Bookings.Any(b =>
+             b.BookingID != booking.BookingID &&
+             b.VenueID == booking.VenueID &&
+             booking.StartDateTime < b.EndDateTime &&
+             booking.EndDateTime > b.StartDateTime);
+
+            if (overlap)
+            {
+                ModelState.AddModelError("",
+                    "Venue already booked during this period.");
             }
 
             if (ModelState.IsValid)

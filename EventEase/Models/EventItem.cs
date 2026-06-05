@@ -21,6 +21,10 @@ namespace EventEase.Models
 
         public string ImageUrl { get; set; }
 
+        public int? EventTypeID { get; set; }
+
+        public EventType? EventType { get; set; }
+
         public ICollection<Booking>? Bookings { get; set; }
 
         [NotMapped]

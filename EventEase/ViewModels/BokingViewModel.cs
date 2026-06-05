@@ -9,7 +9,8 @@
         public string EventName { get; set; }
         public DateTime StartDateTime{ get; set; }
         public DateTime EndDateTime { get; set; }
-
+        public int EventTypeID { get; set; }
+        public string EventType { get; set; }
 
     }
 }

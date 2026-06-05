@@ -11,8 +11,57 @@
 </p>
 
 <form method="get">
-    <input type="text" name="search" placeholder="Search by Event Name or Booking ID" class="form-control" style="width:300px; display:inline-block;" />
-    <button type="submit" class="btn btn-primary">Search</button>
+
+    <input type="text"
+           name="search"
+           placeholder="Search booking or event"
+           class="form-control" />
+
+    <br />
+
+    <select name="eventType"
+            asp-items="ViewBag.EventTypes"
+            class="form-control">
+        <option value="">All Event Types</option>
+    </select>
+
+    <br />
+
+    <select name="available"
+            class="form-control">
+
+        <option value="">
+            All Availability
+        </option>
+
+        <option value="true">
+            Available
+        </option>
+
+        <option value="false">
+            Unavailable
+        </option>
+
+    </select>
+    <br />
+
+    <input type="date"
+           name="startDate"
+           class="form-control" />
+
+    <br />
+
+    <input type="date"
+           name="endDate"
+           class="form-control" />
+
+    <br />
+
+    <button type="submit"
+            class="btn btn-primary">
+        Search
+    </button>
+
 </form>
 <br />
 <table class="table">
@@ -23,6 +72,7 @@
             <th>Event</th>
             <th>StartTimeDate</th>
             <th>EndTimeDate</th>
+            <th>Event Type</th>
             <th></th>
         </tr>
     </thead>
@@ -35,6 +85,7 @@
                 <td>@item.EventName</td>
                 <td>@item.StartDateTime</td>
                 <td>@item.EndDateTime</td>
+                <td>@item.EventType</td>
                 <td>
                     <a asp-action="Edit" asp-route-id="@item.BookingID">Edit</a> |
                     <a asp-action="Details" asp-route-id="@item.BookingID">Details</a> |
